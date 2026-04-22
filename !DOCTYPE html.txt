@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>庫存管理系統</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<!-- =====================================================
+     🔧 第一步：填入你的 Firebase 設定（見下方說明）
+     ===================================================== -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, set, get, push, remove, onValue }
+    from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  // ⬇️ 把這裡換成你自己的 Firebase 設定 ⬇️
+  const firebaseConfig = {
+    apiKey:            "firebaseConfig = {
+  apiKey: "AIzaSyC6WJP1mt-Ts7nWg8szetTXTDtCXdz6Jh8",
+  authDomain: "happybuy-inventory.firebaseapp.com",
+  projectId: "happybuy-inventory",
+  storageBucket: "happybuy-inventory.firebasestorage.app",
+  messagingSenderId: "837885895069",
+  appId: "1:837885895069:web:ef1f04fb8d7a0f148c4f74",
+  measurementId: "G-MHCC96KBMP"
+} apiKey",
+    authDomain:        "firebaseConfig = {
+  apiKey: "AIzaSyC6WJP1mt-Ts7nWg8szetTXTDtCXdz6Jh8",
+  authDomain: "happybuy-inventory.firebaseapp.com",
+  projectId: "happybuy-inventory",
+  storageBucket: "happybuy-inventory.firebasestorage.app",
+  messagingSenderId: "837885895069",
+  appId: "1:837885895069:web:ef1f04fb8d7a0f148c4f74",
+  measurementId: "G-MHCC96KBMP"
+} authDomain",
+    databaseURL:       "firebaseConfig = {
+  apiKey: "AIzaSyC6WJP1mt-Ts7nWg8szetTXTDtCXdz6Jh8",
+  authDomain: "happybuy-inventory.firebaseapp.com",
+  projectId: "happybuy-inventory",
+  storageBucket: "happybuy-inventory.firebasestorage.app",
+  messagingSenderId: "837885895069",
+  appId: "1:837885895069:web:ef1f04fb8d7a0f148c4f74",
+  measurementId: "G-MHCC96KBMP"
+} databaseURL",
+    projectId:         "firebaseConfig = {
+  apiKey: "AIzaSyC6WJP1mt-Ts7nWg8szetTXTDtCXdz6Jh8",
+  authDomain: "happybuy-inventory.firebaseapp.com",
+  projectId: "happybuy-inventory",
+  storageBucket: "happybuy-inventory.firebasestorage.app",
+  messagingSenderId: "837885895069",
+  appId: "1:837885895069:web:ef1f04fb8d7a0f148c4f74",
+  measurementId: "G-MHCC96KBMP"
+} projectId",
+    storageBucket:     "firebaseConfig = {
+  apiKey: "AIzaSyC6WJP1mt-Ts7nWg8szetTXTDtCXdz6Jh8",
+  authDomain: "happybuy-inventory.firebaseapp.com",
+  projectId: "happybuy-inventory",
+  storageBucket: "happybuy-inventory.firebasestorage.app",
+  messagingSenderId: "837885895069",
+  appId: "1:837885895069:web:ef1f04fb8d7a0f148c4f74",
+  measurementId: "G-MHCC96KBMP"
+} storageBucket",
+    messagingSenderId: "firebaseConfig = {
+  apiKey: "AIzaSyC6WJP1mt-Ts7nWg8szetTXTDtCXdz6Jh8",
+  authDomain: "happybuy-inventory.firebaseapp.com",
+  projectId: "happybuy-inventory",
+  storageBucket: "happybuy-inventory.firebasestorage.app",
+  messagingSenderId: "837885895069",
+  appId: "1:837885895069:web:ef1f04fb8d7a0f148c4f74",
+  measurementId: "G-MHCC96KBMP"
+} messagingSenderId",
+    appId:             "firebaseConfig = {
+  apiKey: "AIzaSyC6WJP1mt-Ts7nWg8szetTXTDtCXdz6Jh8",
+  authDomain: "happybuy-inventory.firebaseapp.com",
+  projectId: "happybuy-inventory",
+  storageBucket: "happybuy-inventory.firebasestorage.app",
+  messagingSenderId: "837885895069",
+  appId: "1:837885895069:web:ef1f04fb8d7a0f148c4f74",
+  measurementId: "G-MHCC96KBMP"
+} appId"
+  };
+  // ⬆️ 填完後存檔，部署到 GitHub Pages 即可共享 ⬆️
+
+  const app = initializeApp(firebaseConfig);
+  const db  = getDatabase(app);
+
+  // 掛到 window，讓下方 JS 使用
+  window._fb = { db, ref, set, get, push, remove, onValue };
+  window._fbReady = true;
+  document.dispatchEvent(new Event('fb-ready'));
+</script>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Space+Mono:wght@400;700&display=swap');
+  :root{--bg:#0f1117;--surface:#1a1d27;--surface2:#222535;--border:#2e3248;--accent:#4f8ef7;--accent2:#38d9a9;--warn:#ffa94d;--danger:#ff6b6b;--text:#e8eaf0;--text2:#8891aa;--green:#51cf66;}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'Noto Sans TC',sans-serif;min-height:100vh;}
+  .app{display:flex;min-height:100vh;}
+  .sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;height:100vh;z-index:100;}
+  .logo{padding:24px 20px 20px;border-bottom:1px solid var(--border);}
+  .logo h1{font-family:'Space Mono',monospace;font-size:14px;color:var(--accent);letter-spacing:2px;text-transform:uppercase;}
+  .logo p{font-size:11px;color:var(--text2);margin-top:4px;}
+  .sync-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--text2);margin-right:6px;transition:background .3s;}
+  .sync-dot.ok{background:var(--accent2);}
+  .sync-dot.err{background:var(--danger);}
+  .nav{flex:1;padding:16px 0;}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:11px 20px;cursor:pointer;font-size:13px;color:var(--text2);transition:all .15s;border-left:3px solid transparent;}
+  .nav-item:hover{color:var(--text);background:rgba(79,142,247,.06);}
+  .nav-item.active{color:var(--accent);background:rgba(79,142,247,.1);border-left-color:var(--accent);}
+  .nav-icon{font-size:16px;width:20px;text-align:center;}
+  .main{margin-left:220px;flex:1;display:flex;flex-direction:column;}
+  .topbar{padding:16px 28px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--surface);position:sticky;top:0;z-index:50;}
+  .topbar h2{font-size:16px;font-weight:500;}
+  .date-display{font-family:'Space Mono',monospace;font-size:12px;color:var(--text2);}
+  .content{padding:24px 28px;flex:1;}
+  .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px 20px;position:relative;overflow:hidden;}
+  .stat-card::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+  .stat-card.blue::after{background:var(--accent);}
+  .stat-card.green::after{background:var(--accent2);}
+  .stat-card.orange::after{background:var(--warn);}
+  .stat-card.red::after{background:var(--danger);}
+  .stat-label{font-size:11px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;}
+  .stat-value{font-family:'Space Mono',monospace;font-size:28px;font-weight:700;}
+  .stat-card.blue .stat-value{color:var(--accent);}
+  .stat-card.green .stat-value{color:var(--accent2);}
+  .stat-card.orange .stat-value{color:var(--warn);}
+  .stat-card.red .stat-value{color:var(--danger);}
+  .stat-sub{font-size:11px;color:var(--text2);margin-top:6px;}
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:20px;}
+  .panel-header{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  .panel-title{font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px;}
+  .form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;padding:20px;}
+  .form-group{display:flex;flex-direction:column;gap:6px;}
+  .form-group label{font-size:11px;color:var(--text2);letter-spacing:.5px;}
+  .form-group input,.form-group select{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 12px;color:var(--text);font-size:13px;font-family:'Noto Sans TC',sans-serif;outline:none;transition:border-color .15s;}
+  .form-group input:focus,.form-group select:focus{border-color:var(--accent);}
+  .form-group select option{background:var(--surface2);}
+  .form-actions{padding:0 20px 20px;display:flex;gap:10px;}
+  .btn{padding:9px 18px;border-radius:6px;border:none;font-size:12px;font-family:'Noto Sans TC',sans-serif;cursor:pointer;font-weight:500;transition:all .15s;display:inline-flex;align-items:center;gap:6px;}
+  .btn-primary{background:var(--accent);color:#fff;}
+  .btn-primary:hover{background:#3a7ae8;}
+  .btn-success{background:var(--accent2);color:#0f1117;}
+  .btn-success:hover{background:#2cc49a;}
+  .btn-warn{background:var(--warn);color:#0f1117;}
+  .btn-danger{background:var(--danger);color:#fff;}
+  .btn-danger:hover{background:#e85555;}
+  .btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border);}
+  .btn-ghost:hover{color:var(--text);border-color:var(--text2);}
+  .btn-sm{padding:5px 10px;font-size:11px;}
+  .table-wrap{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  thead th{padding:10px 16px;background:var(--surface2);text-align:left;font-size:11px;color:var(--text2);font-weight:500;letter-spacing:.5px;border-bottom:1px solid var(--border);white-space:nowrap;}
+  tbody tr{border-bottom:1px solid rgba(46,50,72,.5);transition:background .1s;}
+  tbody tr:hover{background:rgba(79,142,247,.04);}
+  tbody td{padding:10px 16px;white-space:nowrap;}
+  .badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:500;}
+  .badge-order{background:rgba(79,142,247,.15);color:var(--accent);}
+  .badge-in{background:rgba(56,217,169,.15);color:var(--accent2);}
+  .badge-out{background:rgba(255,107,107,.15);color:var(--danger);}
+  .empty{text-align:center;padding:40px;color:var(--text2);font-size:13px;}
+  .alert{padding:10px 16px;border-radius:6px;font-size:12px;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+  .alert-warn{background:rgba(255,169,77,.12);border:1px solid rgba(255,169,77,.3);color:var(--warn);}
+  .alert-info{background:rgba(79,142,247,.12);border:1px solid rgba(79,142,247,.3);color:var(--accent);}
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:flex;align-items:center;justify-content:center;}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;width:420px;max-width:90vw;max-height:85vh;overflow-y:auto;}
+  .modal h3{font-size:15px;margin-bottom:16px;}
+  .hidden{display:none!important;}
+  ::-webkit-scrollbar{width:6px;height:6px;}
+  ::-webkit-scrollbar-track{background:var(--bg);}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+  .toast-container{position:fixed;bottom:24px;right:24px;z-index:300;display:flex;flex-direction:column;gap:8px;}
+  .toast{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 16px;font-size:13px;animation:slideIn .2s ease;display:flex;align-items:center;gap:8px;min-width:220px;}
+  .toast.success{border-left:3px solid var(--accent2);}
+  .toast.error{border-left:3px solid var(--danger);}
+  .toast.info{border-left:3px solid var(--accent);}
+  @keyframes slideIn{from{transform:translateX(20px);opacity:0}to{transform:none;opacity:1}}
+  .low-stock{color:var(--danger);font-weight:500;}
+  .ok-stock{color:var(--green);}
+  .med-stock{color:var(--warn);}
+  .loading{display:flex;align-items:center;justify-content:center;padding:60px;gap:12px;color:var(--text2);font-size:14px;}
+  .spinner{width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .section-sep{height:1px;background:var(--border);margin:4px 16px;}
+  /* Setup banner */
+  .setup-banner{background:rgba(255,169,77,.08);border:1px solid rgba(255,169,77,.4);border-radius:10px;padding:20px 24px;margin-bottom:20px;}
+  .setup-banner h3{color:var(--warn);font-size:14px;margin-bottom:8px;}
+  .setup-banner p{font-size:13px;color:var(--text2);line-height:1.7;}
+  .setup-banner code{background:var(--surface2);padding:1px 6px;border-radius:4px;font-family:'Space Mono',monospace;font-size:12px;color:var(--accent2);}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="logo">
+      <h1>STOCK SYS</h1>
+      <p><span class="sync-dot" id="sync-dot"></span><span id="sync-status">連線中...</span></p>
+    </div>
+    <nav class="nav">
+      <div class="nav-item active" onclick="switchPage('dashboard')"><span class="nav-icon">📊</span> 總覽儀表板</div>
+      <div class="nav-item" onclick="switchPage('order')"><span class="nav-icon">📋</span> 叫貨管理</div>
+      <div class="nav-item" onclick="switchPage('in')"><span class="nav-icon">📦</span> 進貨管理</div>
+      <div class="nav-item" onclick="switchPage('out')"><span class="nav-icon">🚚</span> 出貨管理</div>
+      <div class="nav-item" onclick="switchPage('stock')"><span class="nav-icon">🗃️</span> 存貨查詢</div>
+      <div class="nav-item" onclick="switchPage('daily')"><span class="nav-icon">📅</span> 每日結算</div>
+      <div class="section-sep"></div>
+      <div class="nav-item" onclick="switchPage('products')"><span class="nav-icon">🏷️</span> 品項設定</div>
+      <div class="nav-item" onclick="exportAllExcel()"><span class="nav-icon">📥</span> 匯出 Excel</div>
+    </nav>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <h2 id="page-title">總覽儀表板</h2>
+      <span class="date-display" id="current-date"></span>
+    </div>
+    <div class="content" id="content">
+      <div class="loading"><div class="spinner"></div> 連接資料庫中...</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toasts"></div>
+<div class="modal-overlay hidden" id="modal-overlay">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<script>
+// ===== STATE =====
+let D = { products:[], orders:[], inbound:[], outbound:[], dailyLogs:[] };
+let fbReady = false;
+let currentPage = 'dashboard';
+
+const pageTitles = { dashboard:'總覽儀表板', order:'叫貨管理', in:'進貨管理', out:'出貨管理', stock:'存貨查詢', daily:'每日結算', products:'品項設定' };
+
+// ===== DATE =====
+function today(){ return new Date().toISOString().slice(0,10); }
+function fmtDate(s){ return s ? s.replace(/-/g,'/') : ''; }
+;(function tick(){
+  const d = new Date();
+  const el = document.getElementById('current-date');
+  if(el) el.textContent = d.toLocaleDateString('zh-TW',{year:'numeric',month:'2-digit',day:'2-digit',weekday:'short'});
+  setTimeout(tick,30000);
+})();
+
+// ===== UTILS =====
+function getProd(id){ return D.products.find(p=>p.id===id)||{}; }
+function getProdName(id){ return getProd(id).name||id; }
+function getProdUnit(id){ return getProd(id).unit||''; }
+
+function showToast(msg,type='info'){
+  const c=document.getElementById('toasts');
+  const el=document.createElement('div');
+  el.className=`toast ${type}`;
+  const icons={success:'✅',error:'❌',info:'ℹ️'};
+  el.innerHTML=`<span>${icons[type]||'ℹ️'}</span> ${msg}`;
+  c.appendChild(el);
+  setTimeout(()=>el.remove(),3000);
+}
+function showModal(html){
+  document.getElementById('modal-content').innerHTML=html;
+  document.getElementById('modal-overlay').classList.remove('hidden');
+}
+function closeModal(){ document.getElementById('modal-overlay').classList.add('hidden'); }
+document.getElementById('modal-overlay').addEventListener('click',function(e){ if(e.target===this)closeModal(); });
+
+function setSyncStatus(ok){
+  const dot=document.getElementById('sync-dot');
+  const txt=document.getElementById('sync-status');
+  if(ok){ dot.className='sync-dot ok'; txt.textContent='已連線'; }
+  else { dot.className='sync-dot err'; txt.textContent='連線失敗'; }
+}
+
+// ===== FIREBASE HELPERS =====
+function fbRef(path){ const {db,ref}=window._fb; return ref(db,path); }
+
+async function fbSet(path,val){
+  const {db,ref,set}=window._fb;
+  await set(ref(db,path),val);
+}
+async function fbPush(path,val){
+  const {db,ref,push}=window._fb;
+  const r=await push(ref(db,path),val);
+  return r.key;
+}
+async function fbRemove(path){
+  const {db,ref,remove}=window._fb;
+  await remove(ref(db,path));
+}
+
+// Listen to all data changes in real-time
+function setupListeners(){
+  const {db,ref,onValue}=window._fb;
+  onValue(ref(db,'inventory'),snap=>{
+    const raw=snap.val()||{};
+    D.products  = objToArr(raw.products);
+    D.orders    = objToArr(raw.orders).sort((a,b)=>b.createdAt>a.createdAt?1:-1);
+    D.inbound   = objToArr(raw.inbound).sort((a,b)=>b.createdAt>a.createdAt?1:-1);
+    D.outbound  = objToArr(raw.outbound).sort((a,b)=>b.createdAt>a.createdAt?1:-1);
+    D.dailyLogs = objToArr(raw.dailyLogs).sort((a,b)=>b.date>a.date?1:-1);
+
+    // seed default products if none
+    if(D.products.length===0) seedProducts();
+
+    setSyncStatus(true);
+    render();
+  }, err=>{ setSyncStatus(false); showToast('資料庫連線失敗，請確認設定','error'); });
+}
+
+function objToArr(obj){
+  if(!obj) return [];
+  return Object.entries(obj).map(([fbKey,v])=>({...v,_fbKey:fbKey}));
+}
+
+async function seedProducts(){
+  const defaults=[
+    {id:'P001',name:'商品A',unit:'個',minStock:10},
+    {id:'P002',name:'商品B',unit:'箱',minStock:5},
+    {id:'P003',name:'商品C',unit:'件',minStock:20},
+  ];
+  for(const p of defaults){
+    await fbPush('inventory/products',p);
+  }
+}
+
+// ===== INIT =====
+document.addEventListener('fb-ready',()=>{
+  fbReady=true;
+  setupListeners();
+});
+
+// ===== NAVIGATION =====
+function switchPage(page){
+  currentPage=page;
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  const order=['dashboard','order','in','out','stock','daily','','products',''];
+  const idx=order.indexOf(page);
+  if(idx>=0) document.querySelectorAll('.nav-item')[idx]?.classList.add('active');
+  document.getElementById('page-title').textContent=pageTitles[page]||'';
+  render();
+}
+
+function render(){
+  if(!fbReady){ document.getElementById('content').innerHTML='<div class="loading"><div class="spinner"></div> 連接資料庫中...</div>'; return; }
+  const pages={dashboard:renderDashboard,order:renderOrders,in:renderInbound,out:renderOutbound,stock:renderStock,daily:renderDaily,products:renderProducts};
+  const fn=pages[currentPage];
+  if(fn) document.getElementById('content').innerHTML=fn();
+}
+
+// ===== STOCK CALC =====
+function calcStock(){
+  const s={};
+  D.products.forEach(p=>s[p.id]=0);
+  D.inbound.forEach(r=>{ s[r.productId]=(s[r.productId]||0)+Number(r.qty); });
+  D.outbound.forEach(r=>{ s[r.productId]=(s[r.productId]||0)-Number(r.qty); });
+  return s;
+}
+
+// ===== DASHBOARD =====
+function renderDashboard(){
+  const stock=calcStock();
+  const todayIn=D.inbound.filter(r=>r.date===today()).reduce((a,r)=>a+Number(r.qty),0);
+  const todayOut=D.outbound.filter(r=>r.date===today()).reduce((a,r)=>a+Number(r.qty),0);
+  const pendingOrders=D.orders.filter(r=>r.status==='待進貨').length;
+  const lowStock=D.products.filter(p=>(stock[p.id]||0)<p.minStock);
+
+  // Check if Firebase not configured
+  const notConfigured = document.querySelector && false; // placeholder
+
+  let alertHtml='';
+  if(lowStock.length>0){
+    alertHtml=`<div class="alert alert-warn">⚠️ 注意：${lowStock.map(p=>p.name).join('、')} 庫存低於最低標準，請盡快叫貨</div>`;
+  }
+
+  const recentAll=[
+    ...D.inbound.map(r=>({...r,type:'in',typeLabel:'進貨'})),
+    ...D.outbound.map(r=>({...r,type:'out',typeLabel:'出貨'})),
+    ...D.orders.map(r=>({...r,type:'order',typeLabel:'叫貨'})),
+  ].sort((a,b)=>b.createdAt>a.createdAt?1:-1).slice(0,10);
+
+  const rows=recentAll.map(r=>`
+    <tr>
+      <td><span class="badge badge-${r.type}">${r.typeLabel}</span></td>
+      <td>${getProdName(r.productId)}</td>
+      <td>${r.qty} ${getProdUnit(r.productId)}</td>
+      <td>${fmtDate(r.date)}</td>
+      <td>${r.note||'—'}</td>
+    </tr>
+  `).join('')||'<tr><td colspan="5" class="empty">尚無記錄</td></tr>';
+
+  return `
+    ${alertHtml}
+    <div class="stats-grid">
+      <div class="stat-card blue"><div class="stat-label">品項數</div><div class="stat-value">${D.products.length}</div><div class="stat-sub">管理中的品項</div></div>
+      <div class="stat-card green"><div class="stat-label">今日進貨</div><div class="stat-value">${todayIn}</div><div class="stat-sub">今天進貨數量</div></div>
+      <div class="stat-card red"><div class="stat-label">今日出貨</div><div class="stat-value">${todayOut}</div><div class="stat-sub">今天出貨數量</div></div>
+      <div class="stat-card orange"><div class="stat-label">待進貨訂單</div><div class="stat-value">${pendingOrders}</div><div class="stat-sub">尚未到貨</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">📦 各品項庫存狀態</div></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>品項代碼</th><th>品項名稱</th><th>現有庫存</th><th>最低庫存</th><th>狀態</th></tr></thead>
+        <tbody>${D.products.map(p=>{
+          const qty=stock[p.id]||0;
+          let status,cls;
+          if(qty<p.minStock){status='⚠ 不足';cls='low-stock';}
+          else if(qty<p.minStock*1.5){status='● 偏低';cls='med-stock';}
+          else{status='✓ 正常';cls='ok-stock';}
+          return `<tr><td><code>${p.id}</code></td><td>${p.name}</td><td><strong>${qty}</strong> ${p.unit}</td><td>${p.minStock} ${p.unit}</td><td><span class="${cls}">${status}</span></td></tr>`;
+        }).join('')}</tbody>
+      </table></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">🕒 最近動態</div></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>類型</th><th>品項</th><th>數量</th><th>日期</th><th>備註</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+    </div>`;
+}
+
+// ===== ORDERS =====
+function renderOrders(){
+  const rows=D.orders.map(r=>`
+    <tr>
+      <td>${fmtDate(r.date)}</td><td>${getProdName(r.productId)}</td>
+      <td>${r.qty} ${getProdUnit(r.productId)}</td><td>${r.supplier||'—'}</td>
+      <td><span class="badge ${r.status==='已完成'?'badge-in':'badge-order'}">${r.status}</span></td>
+      <td>${r.note||'—'}</td>
+      <td>
+        ${r.status==='待進貨'?`<button class="btn btn-success btn-sm" onclick="confirmOrder('${r._fbKey}')">確認到貨</button>`:''}
+        <button class="btn btn-ghost btn-sm" onclick="deleteRec('orders','${r._fbKey}')">刪除</button>
+      </td>
+    </tr>`).join('')||'<tr><td colspan="7" class="empty">尚無叫貨記錄</td></tr>';
+
+  return `
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">📋 新增叫貨</div></div>
+      <div class="form-grid">
+        <div class="form-group"><label>叫貨日期</label><input type="date" id="ord-date" value="${today()}"></div>
+        <div class="form-group"><label>品項</label><select id="ord-product">${D.products.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select></div>
+        <div class="form-group"><label>數量</label><input type="number" id="ord-qty" min="1" value="1"></div>
+        <div class="form-group"><label>供應商</label><input type="text" id="ord-supplier" placeholder="供應商名稱"></div>
+        <div class="form-group"><label>備註</label><input type="text" id="ord-note" placeholder="備註（選填）"></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary" onclick="addOrder()">➕ 新增叫貨</button></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📋 叫貨記錄</div>
+        <button class="btn btn-ghost btn-sm" onclick="exportSheet('orders')">📥 匯出</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>日期</th><th>品項</th><th>數量</th><th>供應商</th><th>狀態</th><th>備註</th><th>操作</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+    </div>`;
+}
+
+async function addOrder(){
+  const date=document.getElementById('ord-date').value;
+  const productId=document.getElementById('ord-product').value;
+  const qty=Number(document.getElementById('ord-qty').value);
+  const supplier=document.getElementById('ord-supplier').value;
+  const note=document.getElementById('ord-note').value;
+  if(!qty||qty<=0){showToast('請輸入有效數量','error');return;}
+  await fbPush('inventory/orders',{date,productId,qty,supplier,note,status:'待進貨',createdAt:new Date().toISOString()});
+  showToast('叫貨記錄已新增','success');
+}
+
+function confirmOrder(fbKey){
+  const ord=D.orders.find(r=>r._fbKey===fbKey);
+  if(!ord)return;
+  showModal(`
+    <h3>確認到貨</h3>
+    <p style="color:var(--text2);font-size:13px;margin-bottom:16px;">品項：${getProdName(ord.productId)}<br>叫貨數量：${ord.qty} ${getProdUnit(ord.productId)}</p>
+    <div class="form-group" style="margin-bottom:12px;"><label>實際到貨數量</label><input type="number" id="confirm-qty" value="${ord.qty}" min="1"></div>
+    <div class="form-group" style="margin-bottom:16px;"><label>到貨日期</label><input type="date" id="confirm-date" value="${today()}"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
+      <button class="btn btn-ghost" onclick="closeModal()">取消</button>
+      <button class="btn btn-success" onclick="doConfirmOrder('${fbKey}')">確認到貨</button>
+    </div>`);
+}
+
+async function doConfirmOrder(fbKey){
+  const ord=D.orders.find(r=>r._fbKey===fbKey);
+  if(!ord)return;
+  const qty=Number(document.getElementById('confirm-qty').value);
+  const date=document.getElementById('confirm-date').value;
+  if(!qty||qty<=0){showToast('請輸入有效數量','error');return;}
+  await fbSet(`inventory/orders/${fbKey}/status`,'已完成');
+  await fbPush('inventory/inbound',{date,productId:ord.productId,qty,note:`叫貨轉入`,createdAt:new Date().toISOString()});
+  closeModal();
+  showToast('到貨確認，已自動新增進貨記錄','success');
+}
+
+// ===== INBOUND =====
+function renderInbound(){
+  const rows=D.inbound.map(r=>`
+    <tr>
+      <td>${fmtDate(r.date)}</td><td>${getProdName(r.productId)}</td>
+      <td>${r.qty} ${getProdUnit(r.productId)}</td><td>${r.note||'—'}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="deleteRec('inbound','${r._fbKey}')">刪除</button></td>
+    </tr>`).join('')||'<tr><td colspan="5" class="empty">尚無進貨記錄</td></tr>';
+
+  return `
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">📦 新增進貨</div></div>
+      <div class="form-grid">
+        <div class="form-group"><label>進貨日期</label><input type="date" id="in-date" value="${today()}"></div>
+        <div class="form-group"><label>品項</label><select id="in-product">${D.products.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select></div>
+        <div class="form-group"><label>數量</label><input type="number" id="in-qty" min="1" value="1"></div>
+        <div class="form-group"><label>備註</label><input type="text" id="in-note" placeholder="備註（選填）"></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-success" onclick="addInbound()">➕ 新增進貨</button></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📦 進貨記錄</div>
+        <button class="btn btn-ghost btn-sm" onclick="exportSheet('inbound')">📥 匯出</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>日期</th><th>品項</th><th>數量</th><th>備註</th><th>操作</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+    </div>`;
+}
+
+async function addInbound(){
+  const date=document.getElementById('in-date').value;
+  const productId=document.getElementById('in-product').value;
+  const qty=Number(document.getElementById('in-qty').value);
+  const note=document.getElementById('in-note').value;
+  if(!qty||qty<=0){showToast('請輸入有效數量','error');return;}
+  await fbPush('inventory/inbound',{date,productId,qty,note,createdAt:new Date().toISOString()});
+  showToast('進貨記錄已新增','success');
+}
+
+// ===== OUTBOUND =====
+function renderOutbound(){
+  const rows=D.outbound.map(r=>`
+    <tr>
+      <td>${fmtDate(r.date)}</td><td>${getProdName(r.productId)}</td>
+      <td>${r.qty} ${getProdUnit(r.productId)}</td><td>${r.recipient||'—'}</td><td>${r.note||'—'}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="deleteRec('outbound','${r._fbKey}')">刪除</button></td>
+    </tr>`).join('')||'<tr><td colspan="6" class="empty">尚無出貨記錄</td></tr>';
+
+  return `
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">🚚 新增出貨</div></div>
+      <div class="form-grid">
+        <div class="form-group"><label>出貨日期</label><input type="date" id="out-date" value="${today()}"></div>
+        <div class="form-group"><label>品項</label><select id="out-product">${D.products.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select></div>
+        <div class="form-group"><label>數量</label><input type="number" id="out-qty" min="1" value="1"></div>
+        <div class="form-group"><label>收貨方</label><input type="text" id="out-recipient" placeholder="收貨人/單位"></div>
+        <div class="form-group"><label>備註</label><input type="text" id="out-note" placeholder="備註（選填）"></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-danger" onclick="addOutbound()">➕ 新增出貨</button></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">🚚 出貨記錄</div>
+        <button class="btn btn-ghost btn-sm" onclick="exportSheet('outbound')">📥 匯出</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>日期</th><th>品項</th><th>數量</th><th>收貨方</th><th>備註</th><th>操作</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+    </div>`;
+}
+
+async function addOutbound(){
+  const date=document.getElementById('out-date').value;
+  const productId=document.getElementById('out-product').value;
+  const qty=Number(document.getElementById('out-qty').value);
+  const recipient=document.getElementById('out-recipient').value;
+  const note=document.getElementById('out-note').value;
+  const stock=calcStock();
+  if(!qty||qty<=0){showToast('請輸入有效數量','error');return;}
+  if((stock[productId]||0)<qty){showToast(`庫存不足！目前庫存 ${stock[productId]||0} ${getProdUnit(productId)}`,'error');return;}
+  await fbPush('inventory/outbound',{date,productId,qty,recipient,note,createdAt:new Date().toISOString()});
+  showToast('出貨記錄已新增','success');
+}
+
+// ===== STOCK =====
+function renderStock(){
+  const stock=calcStock();
+  return `
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">🗃️ 現有庫存</div>
+        <button class="btn btn-ghost btn-sm" onclick="exportSheet('stock')">📥 匯出</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>代碼</th><th>品項名稱</th><th>單位</th><th>庫存數量</th><th>最低庫存</th><th>總進貨</th><th>總出貨</th><th>狀態</th></tr></thead>
+        <tbody>${D.products.map(p=>{
+          const totalIn=D.inbound.filter(r=>r.productId===p.id).reduce((a,r)=>a+Number(r.qty),0);
+          const totalOut=D.outbound.filter(r=>r.productId===p.id).reduce((a,r)=>a+Number(r.qty),0);
+          const qty=stock[p.id]||0;
+          let status,cls;
+          if(qty<p.minStock){status='⚠ 庫存不足';cls='low-stock';}
+          else if(qty<p.minStock*1.5){status='● 庫存偏低';cls='med-stock';}
+          else{status='✓ 正常';cls='ok-stock';}
+          return `<tr><td><code>${p.id}</code></td><td>${p.name}</td><td>${p.unit}</td><td><strong style="font-size:15px">${qty}</strong></td><td>${p.minStock}</td><td style="color:var(--accent2)">+${totalIn}</td><td style="color:var(--danger)">-${totalOut}</td><td><span class="${cls}">${status}</span></td></tr>`;
+        }).join('')}</tbody>
+      </table></div>
+    </div>`;
+}
+
+// ===== DAILY =====
+function renderDaily(){
+  const rows=D.dailyLogs.map(log=>`
+    <tr>
+      <td><strong>${fmtDate(log.date)}</strong></td>
+      <td>${(log.details||[]).map(d=>`${getProdName(d.productId)}: ${d.stockEnd}`).join('、')}</td>
+      <td style="color:var(--accent2)">+${log.totalIn}</td>
+      <td style="color:var(--danger)">-${log.totalOut}</td>
+      <td>${log.note||'—'}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="viewDailyLog('${log._fbKey}')">查看</button></td>
+    </tr>`).join('')||'<tr><td colspan="6" class="empty">尚無結算記錄</td></tr>';
+
+  return `
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">📅 執行每日結算</div></div>
+      <div style="padding:20px;">
+        <p style="font-size:13px;color:var(--text2);margin-bottom:16px;">結算日期：<strong style="color:var(--text)">${fmtDate(today())}</strong><br>結算將記錄今日各品項的進出貨數量與現有庫存快照。</p>
+        <div class="form-group" style="max-width:300px;margin-bottom:16px;"><label>結算備註</label><input type="text" id="daily-note" placeholder="備註（選填）"></div>
+        <button class="btn btn-primary" onclick="runDailySettle()">📅 執行今日結算</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📅 結算歷史</div>
+        <button class="btn btn-ghost btn-sm" onclick="exportSheet('daily')">📥 匯出</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>結算日期</th><th>庫存快照</th><th>當日進貨</th><th>當日出貨</th><th>備註</th><th>操作</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+    </div>`;
+}
+
+async function runDailySettle(){
+  const note=document.getElementById('daily-note').value;
+  const d=today();
+  if(D.dailyLogs.find(l=>l.date===d)){showToast('今日已完成結算','error');return;}
+  const stock=calcStock();
+  const todayIn=D.inbound.filter(r=>r.date===d);
+  const todayOut=D.outbound.filter(r=>r.date===d);
+  const totalIn=todayIn.reduce((a,r)=>a+Number(r.qty),0);
+  const totalOut=todayOut.reduce((a,r)=>a+Number(r.qty),0);
+  const details=D.products.map(p=>({
+    productId:p.id,
+    stockEnd:stock[p.id]||0,
+    inQty:todayIn.filter(r=>r.productId===p.id).reduce((a,r)=>a+Number(r.qty),0),
+    outQty:todayOut.filter(r=>r.productId===p.id).reduce((a,r)=>a+Number(r.qty),0),
+  }));
+  await fbPush('inventory/dailyLogs',{date:d,totalIn,totalOut,note,details,createdAt:new Date().toISOString()});
+  showToast(`${fmtDate(d)} 結算完成`,'success');
+}
+
+function viewDailyLog(fbKey){
+  const log=D.dailyLogs.find(l=>l._fbKey===fbKey);
+  if(!log)return;
+  const rows=(log.details||[]).map(d=>`
+    <tr>
+      <td>${getProdName(d.productId)}</td>
+      <td style="color:var(--accent2)">+${d.inQty}</td>
+      <td style="color:var(--danger)">-${d.outQty}</td>
+      <td><strong>${d.stockEnd}</strong> ${getProdUnit(d.productId)}</td>
+    </tr>`).join('');
+  showModal(`
+    <h3>📅 ${fmtDate(log.date)} 結算明細</h3>
+    <table style="width:100%;margin:12px 0;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 0;color:var(--text2)">品項</th>
+        <th style="text-align:left;padding:6px 0;color:var(--text2)">進貨</th>
+        <th style="text-align:left;padding:6px 0;color:var(--text2)">出貨</th>
+        <th style="text-align:left;padding:6px 0;color:var(--text2)">結餘</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <p style="font-size:12px;color:var(--text2)">備註：${log.note||'無'}</p>
+    <div style="text-align:right;margin-top:16px;"><button class="btn btn-ghost" onclick="closeModal()">關閉</button></div>`);
+}
+
+// ===== PRODUCTS =====
+function renderProducts(){
+  const rows=D.products.map(p=>`
+    <tr>
+      <td><code>${p.id}</code></td><td>${p.name}</td><td>${p.unit}</td><td>${p.minStock}</td>
+      <td>
+        <button class="btn btn-ghost btn-sm" onclick="editProduct('${p._fbKey}')">編輯</button>
+        <button class="btn btn-ghost btn-sm" onclick="deleteProduct('${p._fbKey}')">刪除</button>
+      </td>
+    </tr>`).join('');
+
+  return `
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">🏷️ 新增品項</div></div>
+      <div class="form-grid">
+        <div class="form-group"><label>品項代碼</label><input type="text" id="prd-id" placeholder="如：P004"></div>
+        <div class="form-group"><label>品項名稱</label><input type="text" id="prd-name" placeholder="品項名稱"></div>
+        <div class="form-group"><label>單位</label><input type="text" id="prd-unit" placeholder="個/箱/件..."></div>
+        <div class="form-group"><label>最低庫存量</label><input type="number" id="prd-min" value="10" min="0"></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary" onclick="addProduct()">➕ 新增品項</button></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">🏷️ 品項列表</div></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>代碼</th><th>名稱</th><th>單位</th><th>最低庫存</th><th>操作</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+    </div>`;
+}
+
+async function addProduct(){
+  const id=document.getElementById('prd-id').value.trim();
+  const name=document.getElementById('prd-name').value.trim();
+  const unit=document.getElementById('prd-unit').value.trim();
+  const minStock=Number(document.getElementById('prd-min').value);
+  if(!id||!name||!unit){showToast('請填寫完整品項資訊','error');return;}
+  if(D.products.find(p=>p.id===id)){showToast('品項代碼已存在','error');return;}
+  await fbPush('inventory/products',{id,name,unit,minStock});
+  showToast('品項已新增','success');
+}
+
+async function deleteProduct(fbKey){
+  if(!confirm('確定刪除此品項？'))return;
+  await fbRemove(`inventory/products/${fbKey}`);
+  showToast('品項已刪除','info');
+}
+
+function editProduct(fbKey){
+  const p=D.products.find(x=>x._fbKey===fbKey);
+  if(!p)return;
+  showModal(`
+    <h3>編輯品項</h3>
+    <div style="display:flex;flex-direction:column;gap:12px;margin:16px 0;">
+      <div class="form-group"><label>品項名稱</label><input type="text" id="ep-name" value="${p.name}"></div>
+      <div class="form-group"><label>單位</label><input type="text" id="ep-unit" value="${p.unit}"></div>
+      <div class="form-group"><label>最低庫存</label><input type="number" id="ep-min" value="${p.minStock}"></div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-ghost" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveProduct('${fbKey}')">儲存</button>
+    </div>`);
+}
+
+async function saveProduct(fbKey){
+  const p=D.products.find(x=>x._fbKey===fbKey);
+  if(!p)return;
+  const name=document.getElementById('ep-name').value.trim();
+  const unit=document.getElementById('ep-unit').value.trim();
+  const minStock=Number(document.getElementById('ep-min').value);
+  await fbSet(`inventory/products/${fbKey}`,{id:p.id,name,unit,minStock});
+  closeModal(); showToast('品項已更新','success');
+}
+
+async function deleteRec(type,fbKey){
+  if(!confirm('確定刪除此記錄？'))return;
+  await fbRemove(`inventory/${type}/${fbKey}`);
+  showToast('記錄已刪除','info');
+}
+
+// ===== EXCEL EXPORT =====
+function exportSheet(type){
+  const wb=XLSX.utils.book_new();
+  if(type==='orders'){
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([
+      ['叫貨日期','品項代碼','品項名稱','數量','單位','供應商','狀態','備註'],
+      ...D.orders.map(r=>[r.date,r.productId,getProdName(r.productId),r.qty,getProdUnit(r.productId),r.supplier||'',r.status,r.note||''])
+    ]),'叫貨記錄');
+  } else if(type==='inbound'){
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([
+      ['進貨日期','品項代碼','品項名稱','數量','單位','備註'],
+      ...D.inbound.map(r=>[r.date,r.productId,getProdName(r.productId),r.qty,getProdUnit(r.productId),r.note||''])
+    ]),'進貨記錄');
+  } else if(type==='outbound'){
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([
+      ['出貨日期','品項代碼','品項名稱','數量','單位','收貨方','備註'],
+      ...D.outbound.map(r=>[r.date,r.productId,getProdName(r.productId),r.qty,getProdUnit(r.productId),r.recipient||'',r.note||''])
+    ]),'出貨記錄');
+  } else if(type==='stock'){
+    const stock=calcStock();
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([
+      ['品項代碼','品項名稱','單位','現有庫存','最低庫存','總進貨','總出貨','狀態'],
+      ...D.products.map(p=>{
+        const qty=stock[p.id]||0;
+        const totalIn=D.inbound.filter(r=>r.productId===p.id).reduce((a,r)=>a+Number(r.qty),0);
+        const totalOut=D.outbound.filter(r=>r.productId===p.id).reduce((a,r)=>a+Number(r.qty),0);
+        return [p.id,p.name,p.unit,qty,p.minStock,totalIn,totalOut,qty<p.minStock?'庫存不足':qty<p.minStock*1.5?'庫存偏低':'正常'];
+      })
+    ]),'庫存狀態');
+  } else if(type==='daily'){
+    const rows=[['結算日期','品項名稱','當日進貨','當日出貨','結餘庫存','備註']];
+    D.dailyLogs.forEach(log=>{(log.details||[]).forEach(d=>{rows.push([log.date,getProdName(d.productId),d.inQty,d.outQty,d.stockEnd,log.note||'']);});});
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'每日結算');
+  }
+  const names={orders:'叫貨',inbound:'進貨',outbound:'出貨',stock:'庫存',daily:'每日結算'};
+  XLSX.writeFile(wb,`庫存管理_${names[type]}_${today().replace(/-/g,'')}.xlsx`);
+  showToast('Excel 已匯出','success');
+}
+
+function exportAllExcel(){
+  const wb=XLSX.utils.book_new();
+  const stock=calcStock();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([
+    ['品項代碼','品項名稱','單位','現有庫存','最低庫存','總進貨','總出貨','狀態'],
+    ...D.products.map(p=>{
+      const qty=stock[p.id]||0;
+      const ti=D.inbound.filter(r=>r.productId===p.id).reduce((a,r)=>a+Number(r.qty),0);
+      const to=D.outbound.filter(r=>r.productId===p.id).reduce((a,r)=>a+Number(r.qty),0);
+      return [p.id,p.name,p.unit,qty,p.minStock,ti,to,qty<p.minStock?'庫存不足':qty<p.minStock*1.5?'庫存偏低':'正常'];
+    })
+  ]),'庫存狀態');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([
+    ['叫貨日期','品項代碼','品項名稱','數量','單位','供應商','狀態','備註'],
+    ...D.orders.map(r=>[r.date,r.productId,getProdName(r.productId),r.qty,getProdUnit(r.productId),r.supplier||'',r.status,r.note||''])
+  ]),'叫貨記錄');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([
+    ['進貨日期','品項代碼','品項名稱','數量','單位','備註'],
+    ...D.inbound.map(r=>[r.date,r.productId,getProdName(r.productId),r.qty,getProdUnit(r.productId),r.note||''])
+  ]),'進貨記錄');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([
+    ['出貨日期','品項代碼','品項名稱','數量','單位','收貨方','備註'],
+    ...D.outbound.map(r=>[r.date,r.productId,getProdName(r.productId),r.qty,getProdUnit(r.productId),r.recipient||'',r.note||''])
+  ]),'出貨記錄');
+  const dailyRows=[['結算日期','品項名稱','當日進貨','當日出貨','結餘庫存','備註']];
+  D.dailyLogs.forEach(log=>{(log.details||[]).forEach(d=>{dailyRows.push([log.date,getProdName(d.productId),d.inQty,d.outQty,d.stockEnd,log.note||'']);});});
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(dailyRows),'每日結算');
+  XLSX.writeFile(wb,`庫存管理系統_完整報表_${today().replace(/-/g,'')}.xlsx`);
+  showToast('完整 Excel 報表已匯出','success');
+}
+</script>
+</body>
+</html>
